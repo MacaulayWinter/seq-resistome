@@ -14,6 +14,9 @@ pre-registered rounds and did not pass them (see Validation below); the
 counts are usable with the limitations listed. The plan and every decision are in
 [CLAUDE.md](CLAUDE.md).
 
+**RNA is not supported.** A sample declared as RNA (`molecule` = `rna`) is currently analysed as if it were DNA,
+with no warning. Leave RNA samples out of your samplesheet until this is fixed.
+
 It is the first domain pipeline after
 [seq-triage](https://github.com/MacaulayWinter/seq-triage), and can take
 seq-triage's results directly: only the samples seq-triage passed as
