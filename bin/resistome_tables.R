@@ -256,7 +256,7 @@ sheet <- read.csv(sheet_file, check.names = FALSE, stringsAsFactors = FALSE, col
 meta_cols <- setdiff(names(sheet), PIPELINE_COLUMNS)
 OUTPUT_COLS <- c("sample", "aro_accession", "aro_term", "amr_gene_family", "drug_class", "resistance_mechanism",
                  "model_type", "reference_length_bp", "n_references", "reads", "reads_below_identity", "merged_reads", "merged_from", "completely_mapped_reads", "average_percent_coverage", "rgi_percent_coverage",
-                 "expected_percent_coverage", "breadth_ratio", "average_mapq", "aligned_bases", "merged_aligned_bases", "read_identity", "detected", "detected_by", "call", "detection_note", "rpm",
+                 "expected_percent_coverage", "breadth_ratio", "average_mapq", "aligned_bases", "merged_aligned_bases", "read_identity", "detected", "detected_by", "call", "detection_note", "intrinsic_flag", "rpm",
                  "rpkm", "arg_copies", "copies_per_16s", "copies_per_16s_low95", "copies_per_16s_high95", "dispersion", "reads_analysed", "mean_read_length", "reads_16s",
                  "bases_16s", "copies_16s", "card_version", "card_validated", "count_mode", "layout", "n_files", "reads_raw", "reads_after_qc",
                  "host_removal", "host_reads_removed", "status", "note")
@@ -409,6 +409,62 @@ long$count_mode     <- rep(count_mode, nrow(long))
 long <- merge(long, den[, c("sample", "layout", "n_files", "reads_raw", "reads_after_qc", "host_removal",
                             "host_reads_removed", "status", "note")], by = "sample")
 long <- merge(long, meta, by = "sample", all.x = TRUE)
+# Housekeeping-like and ubiquitous genes: report only (D-HK). Nothing here changes a count, a
+# detection or a threshold; it adds one column and a few lines of the summary. The rule is stated
+# before any data: a CARD protein homolog model is flagged when CARD's OWN labels say it is a
+# species' own target gene or an intrinsic gene: its AMR gene family starts "antibiotic-resistant "
+# or "rifamycin-resistant beta-subunit", or contains "intrinsic", or its name contains "intrinsic" or
+# "mutants conferring". These are CARD's words, not a classification of intrinsic versus acquired
+# genes: an acquired gene filed in such a family (mupA, mupB in the ileS family) is flagged too, and
+# a housekeeping homolog CARD names plainly (MrmA, an RlmN-like methyltransferase) is not.
+# The summary lines use display cut-offs only (they change no detection): a gene detected in at
+# least NOTE_PREV of the analysed samples when there are at least NOTE_MIN_SAMPLES of them; a
+# gene detected through the high_identity route in more than NOTE_HI_SHARE of its detections and
+# in at least NOTE_HI_MIN samples.
+# BEGIN housekeeping notes
+HK_FAMILY <- c("^antibiotic-resistant ", "^rifamycin-resistant beta-subunit", "intrinsic")
+HK_NAME   <- c("intrinsic", "mutants conferring")
+NOTE_MIN_SAMPLES <- 20; NOTE_PREV <- 0.95; NOTE_HI_SHARE <- 0.5; NOTE_HI_MIN <- 3
+intrinsic_flag <- function(family, term) {
+  fam <- ifelse(is.na(family), "", family); trm <- ifelse(is.na(term), "", term)
+  out <- rep("", length(fam))
+  for (k in rev(HK_NAME)) out[grepl(k, trm, ignore.case = TRUE)] <- paste0("name: ", k)
+  by_fam <- Reduce(`|`, lapply(HK_FAMILY, grepl, x = fam, ignore.case = TRUE))
+  out[by_fam] <- paste0("family: ", fam[by_fam])
+  out
+}
+housekeeping_notes <- function(long, den) {
+  det <- long[long$detected, , drop = FALSE]
+  n_an <- sum(den$status == "analysed")
+  gene_n <- function(d) { t <- table(paste(d$aro_accession, d$aro_term, sep = "\t")); data.frame(term = sub("^[^\t]*\t", "", names(t)), n = as.integer(t), stringsAsFactors = FALSE) }
+  fmt_list <- function(d, f) paste(f(d)[order(-d$n, d$term)], collapse = ", ")
+  out <- character(0)
+  if (n_an >= NOTE_MIN_SAMPLES && nrow(det)) {
+    g <- gene_n(det); g <- g[g$n >= NOTE_PREV * n_an, ]
+    if (nrow(g)) out <- c(out, sprintf(paste("- **Detected in nearly every sample** (at least %.0f%% of %d analysed samples): %s. This is a prompt to look, not a verdict:",
+                                             "common acquired genes and genes of widespread organisms both appear here, and the pipeline reports similarity to CARD's reference, not whether a gene is acquired."),
+                                       100 * NOTE_PREV, n_an, fmt_list(g, function(d) sprintf("%s (%d of %d)", d$term, d$n, n_an))))
+  }
+  hi <- det[det$detected_by == "high_identity", , drop = FALSE]
+  if (nrow(hi)) {
+    g <- gene_n(hi); a <- gene_n(det); g$all <- a$n[match(g$term, a$term)]
+    g <- g[g$n >= NOTE_HI_MIN & g$n > NOTE_HI_SHARE * g$all, ]
+    if (nrow(g)) out <- c(out, sprintf(paste("- **Called mostly through the high_identity route** (more than half of a gene's detections, in at least %d samples): %s.",
+                                             "In these samples the average identity of all the gene's kept reads was below the gene threshold, so it was detected from its reads at high identity alone;",
+                                             "its reported reads, copies and identity count only those reads (see detected_by)."),
+                                       NOTE_HI_MIN, fmt_list(g, function(d) sprintf("%s (%d of %d detections)", d$term, d$n, d$all))))
+  }
+  fl <- det[det$intrinsic_flag != "", , drop = FALSE]
+  if (nrow(fl)) {
+    g <- gene_n(fl)
+    out <- c(out, sprintf(paste("- **Detected genes carrying a CARD label that suggests an intrinsic gene or a species' own target gene** (flag only; see intrinsic_flag in arg_long.tsv;",
+                                "CARD's labels are not a classification of intrinsic versus acquired genes, and a gene without such a label can still be a housekeeping homolog): %s."),
+                          fmt_list(g, function(d) sprintf("%s (%d sample%s)", d$term, d$n, ifelse(d$n == 1, "", "s")))))
+  }
+  if (length(out)) c("## Genes worth a closer look (report only: nothing here changes any count)", "", out, "") else character(0)
+}
+# END housekeeping notes
+long$intrinsic_flag <- intrinsic_flag(long$amr_gene_family, long$aro_term)
 long <- long[order(long$sample, -long$reads, long$aro_term), c(OUTPUT_COLS, meta_cols)]
 den  <- merge(den, meta, by = "sample", all.x = TRUE)
 
@@ -473,6 +529,7 @@ md <- c("# seq-resistome summary", "",
 if (nrow(left)) md <- c(md, "## Left out", "", sprintf("- **%s**: %s", left$sample, left$reason), "")
 notes <- den$note[den$note != ""]
 if (length(notes)) md <- c(md, "## Notes", "", sprintf("- **%s**: %s", den$sample[den$note != ""], notes), "")
+md <- c(md, housekeeping_notes(long, den))
 md <- c(md, "## How to read these numbers", "",
         if (count_mode == "dna") "- **reads**: reads mapped to a CARD gene by RGI bwt (each mate of a pair counts once)." else
           sprintf("- **reads**: reads whose translated sequence matches a CARD protein best, at %.0f%% amino-acid identity or more, found by DIAMOND blastx (each mate of a pair counts once).", 100 * read_filter),
@@ -486,6 +543,7 @@ md <- c(md, "## How to read these numbers", "",
         if (core_on) sprintf(paste("- **detected_by**: f70g90 = the gene's kept reads average %.0f%% or more together; high_identity = they do not, but its reads at %.0f%% identity or more alone (at least %g, averaging %.0f%% or more, spread %g times as widely as random reads) are enough, as when other organisms' related genes dilute a real gene in a mixture. Such a gene's reads, copies and identity count only those reads."),
                              100 * min_identity, 100 * core_read, max(min_reads, core_min_reads), 100 * core_gene, core_ratio),
         if (count_mode == "protein" && probable_gene > 0) sprintf("- **call**: detected, or probable_homolog = the gene fails detection only because its reads average %.0f%% to under %.0f%% amino-acid identity to the CARD protein (with at least %g reads, spread %g times as widely as random reads). A probable homolog is a related gene that may be the real one with a distant sequence; it is reported, never counted as detected, and has no copies per 16S copy.", 100 * probable_gene, 100 * min_identity, min_reads, min_ratio),
+        "- **intrinsic_flag**: set when CARD's own labels for the gene (its AMR gene family or its name) say it is an intrinsic gene or a species' own target gene, for example an rpoB or ileS model; empty otherwise. A flag only: it removes nothing and changes no count, and an empty cell does not mean the gene is acquired.",
         "- Only CARD's protein homolog models are searched: genes whose presence alone confers resistance. Resistance by point mutation (e.g. in gyrA) cannot be called from reads mapped this way and is not reported.",
         if (count_mode == "protein") "- Gene lengths, aligned bases and coverage are protein lengths times 3 (the coding sequence), so rpkm and copies are on the same scale as in DNA mode. rgi_percent_coverage, completely_mapped_reads and average_mapq are RGI's and are missing (NA) in protein mode.",
         "- Counts are of reads, not organisms: which organisms carry these genes, and whether on plasmids, is for later versions.")

@@ -2,6 +2,7 @@
 
 ## Unreleased (branch `protein-mode`; development, not validated)
 
+- **Report-only flags for housekeeping-like genes** (branch `housekeeping-flags`; counts unchanged, checked byte for byte against the previous script on 26 unit-test cases): new column `intrinsic_flag` in `arg_long.tsv` (after `detection_note`), set from CARD's own family and name labels; a section "Genes worth a closer look" in `resistome_summary.md` (genes detected in at least 95% of 20 or more samples, genes called mostly through the high-identity route, flagged detected genes); a README limitation. No threshold, detection rule or rounding changed.
 - **Fix: `--min_protein_core_reads` and `--min_protein_probable_gene_identity` reached the script swapped** (V3 ran without either; see validation/V3/RESULT_2026-11-15.md). The module's input order now matches the workflow call, and `tests/e2e/check_test_profile.R` reads both settings back from the run's summary.
 - **Protein mode, the new default** (`--count_mode protein`; D26, D27):
   reads are translated and searched against CARD's protein homolog
