@@ -88,7 +88,7 @@ metagenomes, or are not short reads given as FASTQ are listed in
 | File (in `--outdir`) | What it is |
 |---|---|
 | `resistome_summary.md` | **Start here.** Per sample: reads analysed, host share, 16S reads, ARGs detected; samples left out and why; how to read the numbers |
-| `arg_long.tsv` | One row per sample and CARD gene with any mapped read: every measure, the detection call with its reason, `intrinsic_flag` (a label, see Known limitations), the denominators and your metadata (the table later versions build on) |
+| `arg_long.tsv` | One row per sample and CARD gene with any mapped read: every measure, the detection call with its reason, `own_gene_label` (a label from CARD's wording, see Known limitations), the denominators and your metadata (the table later versions build on) |
 | `arg_reads.tsv`, `arg_rpm.tsv`, `arg_rpkm.tsv`, `arg_copies_per_16s.tsv` | Gene x sample matrices of detected genes (a sample with none is a column of zeros) |
 | `denominators.tsv` | Per sample: raw reads, reads after QC, host reads removed, reads analysed, mean read length, 16S reads, 16S bases and 16S copies |
 | `samples_left_out.tsv` | Samples not analysed, and why |
@@ -104,8 +104,9 @@ pandas).
 1. **fastp** trims adapters and low-quality bases (its defaults).
 2. **hostile** removes host reads (human by default).
 3. **DIAMOND blastx** translates each read and searches it against the
-   proteins of CARD's *protein homolog models*: genes whose presence alone
-   confers resistance (`--count_mode protein`, the default). Comparing
+   proteins of CARD's *protein homolog models*: genes CARD lists as
+   conferring resistance (a detected gene is similar to a CARD reference;
+   this does not show that it is acquired or that resistance is present) (`--count_mode protein`, the default). Comparing
    proteins, not DNA, means a gene from a species other than the one CARD's
    reference came from is still recognised: most of the DNA difference
    between species is synonymous and disappears on translation. Each read
@@ -218,25 +219,26 @@ mode has not been validated:** its settings come from development on rounds
 - Counts are of reads, not organisms: which organisms carry the genes, and
   whether on plasmids, chromosomes or phages, is for later versions (roadmap
   in [CLAUDE.md](CLAUDE.md), D1 section 2).
-- **Housekeeping-like and intrinsic genes can be called.** A detected gene
-  means reads match CARD's reference at 90% identity or more; the pipeline
-  does not ask whether the gene is acquired. CARD's homolog models include
-  some species' own genes: in the first real study (PRJEB44119, 60 human
-  stool metagenomes) the *Bifidobacterium adolescentis* rpoB model was
-  called in 57 of 60 samples, in 42 of them through the high-identity route
-  (the gene's average identity over all kept reads was below 90%, because
-  reads from other organisms' rpoB are in the pool), and MrmA (CARD's
-  RlmN-like 23S rRNA methyltransferase of *Clostridioides difficile*, a
-  family of which cfr is the acquired member) in 60 of 60 at a median 95%
-  identity. Neither says the sample carries acquired resistance. The
-  pipeline only labels: `intrinsic_flag` in `arg_long.tsv` is set when CARD's
-  own gene family or name says "intrinsic" or names a species' own target
-  gene (rpoB, ileS, murA models), and the summary lists genes detected in
-  nearly every sample (at least 95% of 20 or more samples) and genes called
-  mostly through the high-identity route. All of these change no count. The
-  label has false positives (an acquired mupA is in the ileS family) and
-  false negatives (MrmA has no such label), so read it as a prompt, not a
-  verdict.
+- **Genes of a species' own genome, and genes found everywhere, can be
+  called.** A detected gene means reads match CARD's reference at 90%
+  identity or more; the pipeline does not ask whether the gene is acquired.
+  CARD's homolog models include some species' own genes. In the first real
+  study (PRJEB44119, 60 human stool metagenomes) the *Bifidobacterium
+  adolescentis* rpoB model was called in 57 of 60 samples, in 42 of them by
+  the second rule (the gene's average identity over all kept reads was below
+  90%), and MrmA (CARD's RlmN-like 23S rRNA methyltransferase of
+  *Clostridioides difficile*, in a family of which cfr is the acquired
+  member) in 60 of 60 at a median 95% identity. Neither says the sample
+  carries acquired resistance. The pipeline only labels and counts: the
+  `own_gene_label` column of `arg_long.tsv` shows the CARD family or name
+  text when it suggests a species' own gene (rpoB, ileS, murA models); the
+  summary lists genes detected in nearly every sample (at least 95% of 20 or
+  more samples, a convention; common acquired genes such as tet(W) appear
+  too), genes called mostly by the second rule (not specific to any kind of
+  gene), and how much of each sample's copies per 16S copy these genes
+  carry. All of these are prompts to look, not verdicts, and change no
+  count. A blank label does not mean the gene is acquired (MrmA is blank),
+  and a label can be wrong (an acquired mupA is in the ileS family).
 - Close alleles (TEM-1 vs TEM-116) cannot be told apart reliably from reads;
   judge at the level of CARD's AMR gene family.
 - Found in validation (V1 rounds 1 and 2, CLAUDE.md D12, D15), stated before

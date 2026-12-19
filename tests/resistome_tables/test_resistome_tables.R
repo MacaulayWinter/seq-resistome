@@ -434,25 +434,27 @@ ok(!g19b("Q3")$detected && g19b("P")$detected && g19b("P")$detected_by == "high_
    "case 19: with a minimum of 4 core reads, 3 are not enough and 4 are")
 ok(g19b("Q3")$call == "probable_homolog" || g19b("Q3")$call == "", "case 19: the 3-read gene is never detected by the core route")
 
-# --- Case 20: report-only flags and notes for housekeeping-like and ubiquitous genes ----
-# Nothing here changes a count: only a new column (intrinsic_flag, after detection_note) and a
-# summary section. 20 samples S01-S20, protein mode, every gene 1,000 bp.
-#   T1  tetracycline-resistant ribosomal protection protein family: all 20, f70g90      -> no flag
+# --- Case 20: report-only label and notes for genes of a species' own genome and for ubiquitous genes ----
+# Nothing here changes a count: one new column (own_gene_label, after detection_note) and a summary
+# section. 20 samples S01-S20, protein mode, every gene 1,000 bp, 16S 1,542 reads = 100 copies.
+#   T1  tetracycline-resistant ribosomal protection protein family: all 20, f70g90      -> no label
 #   H1  rpoB model (family "rifamycin-resistant beta-subunit ..."): all 20, kept reads at 85%
-#       (f70g90 fails), 4 reads at 97% (high_identity detects it)                       -> family flag
-#   I1  family "antibiotic-resistant murA transferase": S01-S03                         -> family flag
-#   I2  name "... intrinsic ...", family "fam": S01-S03                                  -> name flag
-#   I3  name "... mutants conferring ...", family "fam": S01                             -> name flag
-#   L1  family "Intrinsic peptide antibiotic resistant Lps": S01                         -> family flag
+#       (f70g90 fails), 4 reads at 97% (high_identity detects it; copies from those 4 reads) -> family label
+#   I1  family "antibiotic-resistant murA transferase": S01-S03                         -> family label
+#   I2  name "... intrinsic ...", family "fam": S01-S03                                  -> name label
+#   I3  name "... mutants conferring ...", family "fam": S01                             -> name label
+#   L1  family "Intrinsic peptide antibiotic resistant Lps": S01                         -> family label
 #   M1  family "antibiotic-resistant isoleucyl-tRNA synthetase (ileS)" (an acquired mupA is in it
-#       too; the flag says only "CARD's label", a stated false positive): S01            -> family flag
-#   N1  family "fam": S01-S19 (19 of 20 = 95%: listed as nearly everywhere)             -> no flag
-#   N2  family "fam": S01-S18 (18 of 20 = 90%: not listed)                               -> no flag
+#       too: a stated false positive): S01                                               -> family label
+#   N1  family "fam": S01-S19 (19 of 20 = 95%: listed as nearly everywhere)             -> no label
+#   N2  family "fam": S01-S18 (18 of 20 = 90%: not listed)                               -> no label
+# Copies per 16S copy: a 6-read gene 0.006, H1 (4 reads) 0.004. Per-sample totals: S01 0.052 (nine genes),
+# S02-S03 0.034 (T1 H1 I1 I2 N1 N2), S04-S18 0.022 (T1 H1 N1 N2), S19 0.016 (T1 H1 N1), S20 0.010 (T1 H1).
 S20 <- sprintf("S%02d", 1:20)
 fam20 <- c(T1 = "tetracycline-resistant ribosomal protection protein", H1 = "rifamycin-resistant beta-subunit of RNA polymerase (rpoB)",
            I1 = "antibiotic-resistant murA transferase", I2 = "fam", I3 = "fam", L1 = "Intrinsic peptide antibiotic resistant Lps",
            M1 = "antibiotic-resistant isoleucyl-tRNA synthetase (ileS)", N1 = "fam", N2 = "fam")
-term20 <- c(T1 = "T1", H1 = "H1", I1 = "I1", I2 = "I2 Test intrinsic gene", I3 = "I3 Foo mutants conferring resistance to X", L1 = "L1",
+term20 <- c(T1 = "T1", H1 = "H1", I1 = "I1", I2 = "I2 Test intrinsic locus", I3 = "I3 Foo mutants conferring resistance to X", L1 = "L1",
             M1 = "M1", N1 = "N1", N2 = "N2")
 acc20 <- c(T1 = "3000501", H1 = "3000502", I1 = "3000503", I2 = "3000504", I3 = "3000505", L1 = "3000506", M1 = "3000507", N1 = "3000508", N2 = "3000509")
 where20 <- list(T1 = 1:20, H1 = 1:20, I1 = 1:3, I2 = 1:3, I3 = 1, L1 = 1, M1 = 1, N1 = 1:19, N2 = 1:18)
@@ -465,35 +467,87 @@ flow20 <- do.call(rbind, lapply(S20, flow_row, analysed = 1e6))
 sheet20 <- c("sample,fastq_1", paste0(S20, ",a.fq.gz"))
 r20 <- run_case(flow20, rgi20, setNames(rep(1542, 20), S20), sheet20, min_identity = 0.9, identity = id20,
                 count_mode = "protein", read_filter = 0.7, core = core20)
-L20 <- r20$long; f20 <- function(t) unique(L20$intrinsic_flag[L20$aro_term == t])
-ok(match("intrinsic_flag", names(L20)) == match("detection_note", names(L20)) + 1, "case 20: intrinsic_flag is the column right after detection_note")
+L20 <- r20$long; f20 <- function(t) unique(L20$own_gene_label[L20$aro_term == t])
+ok(match("own_gene_label", names(L20)) == match("detection_note", names(L20)) + 1 && !"intrinsic_flag" %in% names(L20),
+   "case 20: own_gene_label is the column right after detection_note")
 ok(f20("H1") == "family: rifamycin-resistant beta-subunit of RNA polymerase (rpoB)" && f20("I1") == "family: antibiotic-resistant murA transferase" &&
    f20("L1") == "family: Intrinsic peptide antibiotic resistant Lps" && f20("M1") == "family: antibiotic-resistant isoleucyl-tRNA synthetase (ileS)",
-   "case 20: CARD family labels that name a species' own target gene or an intrinsic gene are flagged, with the family named")
-ok(f20("I2 Test intrinsic gene") == "name: intrinsic" && f20("I3 Foo mutants conferring resistance to X") == "name: mutants conferring",
-   "case 20: model names with 'intrinsic' or 'mutants conferring' are flagged by name")
-ok(f20("T1") == "" && f20("N1") == "" && f20("N2") == "", "case 20: ordinary genes (a tetracycline family, a plain family) are not flagged")
-ok(all(L20$detected[L20$aro_term %in% c("H1", "I1", "I2 Test intrinsic gene", "M1")]) && all(L20$detected_by[L20$aro_term == "H1"] == "high_identity") &&
-   all(L20$reads[L20$aro_term == "H1"] == 4), "case 20: flagged genes are still detected and counted exactly as before (flag only)")
-md20 <- paste(r20$md, collapse = "\n"); line20 <- function(key) grep(key, r20$md, value = TRUE, fixed = TRUE)
+   "case 20: CARD family labels that suggest a species' own gene are shown, the matched CARD family text being the reason")
+ok(f20("I2 Test intrinsic locus") == "name contains: intrinsic" && f20("I3 Foo mutants conferring resistance to X") == "name contains: mutants conferring",
+   "case 20: model names with 'intrinsic' or 'mutants conferring' are labelled by name, the matched text being the reason")
+ok(f20("T1") == "" && f20("N1") == "" && f20("N2") == "", "case 20: ordinary genes (a tetracycline family, a plain family) have an empty label")
+ok(all(L20$detected[L20$aro_term %in% c("H1", "I1", "I2 Test intrinsic locus", "M1")]) && all(L20$detected_by[L20$aro_term == "H1"] == "high_identity") &&
+   all(L20$reads[L20$aro_term == "H1"] == 4), "case 20: labelled genes are still detected and counted exactly as before (label only)")
+line20 <- function(key) grep(key, r20$md, value = TRUE, fixed = TRUE)
 ok(any(grepl("Genes worth a closer look", r20$md)) && any(grepl("nothing here changes any count", r20$md)), "case 20: the notes have their own section and say they change no count")
 u <- line20("Detected in nearly every sample")
-ok(length(u) == 1 && grepl("at least 95% of 20 analysed samples", u) && grepl("H1 (20 of 20), T1 (20 of 20), N1 (19 of 20)", u, fixed = TRUE) && !grepl("N2", u) &&
-   grepl("not a verdict", u), "case 20: genes in at least 95% of 20 samples are listed with their numbers, 19 of 20 in, 18 of 20 out, worded as a prompt")
-h <- line20("Called mostly through the high_identity route")
-ok(length(h) == 1 && grepl("H1 (20 of 20 detections)", h, fixed = TRUE) && !grepl("T1|N1", h), "case 20: the high_identity line gives H1's numbers and no other gene")
-fl <- line20("Detected genes carrying a CARD label")
-ok(length(fl) == 1 && all(vapply(c("H1 (20 samples)", "I1 (3 samples)", "I2 Test intrinsic gene (3 samples)", "I3 Foo mutants conferring resistance to X (1 sample)",
-                                    "L1 (1 sample)", "M1 (1 sample)"), grepl, TRUE, x = fl, fixed = TRUE)) && !grepl("T1|N1|N2", fl),
-   "case 20: the flagged-genes line lists each flagged detected gene with its sample count")
+ok(length(u) == 1 && grepl("at least 95% of 20 analysed samples", u) && grepl("convention", u) && grepl("H1 (20 of 20), T1 (20 of 20), N1 (19 of 20)", u, fixed = TRUE) &&
+   !grepl("N2", u) && grepl("not a verdict", u) && grepl("tet(W)", u, fixed = TRUE) && grepl("common acquired genes", u),
+   "case 20: genes in at least 95% of 20 samples are listed with their numbers (19 of 20 in, 18 of 20 out), labelled a convention, with the tet(W) caution")
+h <- line20("Called mostly by the second rule")
+ok(length(h) == 1 && grepl("pooled identity below 90%", h) && grepl("H1 (20 of 20 detections)", h, fixed = TRUE) && !grepl("T1|N1", h) && grepl("check these", h) &&
+   !grepl("many organisms|other organisms", h), "case 20: the second-rule line says only that, gives H1's count and no other gene, and names no cause")
+fl <- line20("whose CARD name or family suggests a species' own gene")
+ok(length(fl) == 1 && all(vapply(c("H1 (20 samples)", "I1 (3 samples)", "I2 Test intrinsic locus (3 samples)", "I3 Foo mutants conferring resistance to X (1 sample)",
+                                    "L1 (1 sample)", "M1 (1 sample)"), grepl, TRUE, x = fl, fixed = TRUE)) && !grepl("T1|N1|N2", fl) &&
+   grepl("does not mean the gene is acquired", fl) && grepl("not a verdict", fl), "case 20: the labelled-genes line lists each with its sample count and says a blank label does not mean acquired")
+ok(!grepl("housekeeping|intrinsic gene", paste(c(u, h, fl), collapse = " ")), "case 20: the notes do not use 'housekeeping' or 'intrinsic gene' as a verdict")
+sh <- line20("How much of each sample's copies per 16S copy")
+ok(length(sh) == 1 && grepl("not a verdict", sh) && grepl("totals in the table above are unchanged", sh) && grepl("over the 20 samples with a 16S count", sh) &&
+   grepl("detected in nearly every sample: median 73% (range 31% to 100%)", sh, fixed = TRUE) &&
+   grepl("with a CARD name or family label: median 18% (range 18% to 65%)", sh, fixed = TRUE) &&
+   grepl("both together: median 73% (range 73% to 100%)", sh, fixed = TRUE) && grepl("N1 27%, T1 27%, H1 18%", sh, fixed = TRUE),
+   "case 20: the share line gives the hand-worked medians and ranges (ubiquitous 73% 31-100%, labelled 18% 18-65%, together 73% 73-100%) and per-gene medians")
 ok(!any(grepl("Genes worth a closer look", r17$md)) && !any(grepl("Genes worth a closer look", r14$md)),
-   "case 20: no section when nothing applies (1 sample; DNA mode has no high_identity route)")
+   "case 20: no section when nothing applies (1 sample; DNA mode has no second rule)")
 r20s <- run_case(flow20[1:10, ], rgi20[1:10], setNames(rep(1542, 10), S20[1:10]), sheet20[1:11], min_identity = 0.9, identity = id20,
                  count_mode = "protein", read_filter = 0.7, core = core20[1:10])
-ok(!any(grepl("Detected in nearly every sample", r20s$md)) && any(grepl("Called mostly through the high_identity route", r20s$md)),
-   "case 20: with 10 samples no 'nearly every sample' line (needs 20), the high_identity line still appears")
-ok(identical(r20s$long$detected, r20s$long$detected) && sum(r20s$long$detected) == sum(L20$detected[L20$sample %in% S20[1:10]]),
+ok(!any(grepl("Detected in nearly every sample", r20s$md)) && any(grepl("Called mostly by the second rule", r20s$md)),
+   "case 20: with 10 samples no 'nearly every sample' line (needs 20), the second-rule line still appears")
+ok(sum(r20s$long$detected) == sum(L20$detected[L20$sample %in% S20[1:10]]),
    "case 20: detected counts of the 10-sample run equal those of the same samples in the 20-sample run")
+ok(!any(grepl("detected in nearly every sample: ", grep("How much of each sample", r20s$md, value = TRUE), fixed = TRUE)) &&
+   any(grepl("with a CARD name or family label: median", grep("How much of each sample", r20s$md, value = TRUE), fixed = TRUE)),
+   "case 20: with 10 samples the share line has only the labelled group")
+
+# --- Case 21: a different invented study (25 samples, DNA mode): the cut-offs are a fixed convention ----
+# 95% of 25 = 23.75, so 24 of 25 is listed and 23 of 25 (92%) is not; no label, no second rule in DNA mode.
+S21 <- sprintf("W%02d", 1:25)
+where21 <- list(A = 1:25, B = 1:24, C = 1:23)
+rgi21 <- lapply(seq_along(S21), function(i) lapply(names(where21)[vapply(where21, function(w) i %in% w, TRUE)], function(g)
+  gene(g, c(A = "3000601", B = "3000602", C = "3000603")[[g]], 20, 86.5, 1000)))
+names(rgi21) <- S21
+r21 <- run_case(do.call(rbind, lapply(S21, flow_row, analysed = 1e6)), rgi21, setNames(rep(1542, 25), S21), c("sample,fastq_1", paste0(S21, ",a.fq.gz")))
+u21 <- grep("Detected in nearly every sample", r21$md, value = TRUE, fixed = TRUE)
+ok(length(u21) == 1 && grepl("A (25 of 25), B (24 of 25)", u21, fixed = TRUE) && !grepl("C \\(", u21) && grepl("at least 95% of 25 analysed samples", u21),
+   "case 21: in 25 samples, 24 of 25 (96%) is listed and 23 of 25 (92%) is not")
+ok(!any(grepl("Called mostly by the second rule", r21$md)) && !any(grepl("whose CARD name or family", r21$md)) && all(is.na(r21$long$own_gene_label) | r21$long$own_gene_label == ""),
+   "case 21: DNA mode, no labelled gene: only the ubiquity and share lines")
+sh21 <- grep("How much of each sample", r21$md, value = TRUE, fixed = TRUE)
+ok(length(sh21) == 1 && grepl("detected in nearly every sample: median 67% (range 67% to 100%)", sh21, fixed = TRUE) && !grepl("both together", sh21),
+   "case 21: share line: genes A and B are 2 of 3 equal genes in samples 1-23 (67%) and all of the total in samples 24-25: median 67%, range 67-100%")
+# 19 samples, every gene everywhere: below 20 samples the convention does not apply
+S21b <- S21[1:19]
+r21b <- run_case(do.call(rbind, lapply(S21b, flow_row, analysed = 1e6)), rgi21[1:19], setNames(rep(1542, 19), S21b), c("sample,fastq_1", paste0(S21b, ",a.fq.gz")))
+ok(!any(grepl("Genes worth a closer look", r21b$md)), "case 21: with 19 samples, genes in every sample are not listed (the convention needs 20)")
+
+# --- Case 22: the share of the copies that comes from labelled genes, worked by hand ----
+# 4 samples, DNA mode, 1,000 bp genes, 16S 1,542 reads = 100 copies, so copies per 16S copy = reads / 1,000.
+#   F (family "antibiotic-resistant murA transferase", labelled) and P (plain): A F 20 reads P 60 -> F share 0.02/0.08 = 25%;
+#   B F 10 P 10 -> 50%; C P 30 only -> 0%; D has no 16S reads -> left out of the median. Median of 25, 50, 0 = 25%, range 0% to 50%.
+flow22 <- rbind(flow_row("A", 1e6), flow_row("B", 1e6), flow_row("C", 1e6), flow_row("D", 1e6))
+rgi22 <- list(A = list(gene("F", "3000701", 20, 86.5, 1000, fam = "antibiotic-resistant murA transferase"), gene("P", "3000702", 60, 99, 1000)),
+              B = list(gene("F", "3000701", 10, 63.2, 1000, fam = "antibiotic-resistant murA transferase"), gene("P", "3000702", 10, 63.2, 1000)),
+              C = list(gene("P", "3000702", 30, 95, 1000)), D = list(gene("P", "3000702", 30, 95, 1000)))
+r22 <- run_case(flow22, rgi22, c(A = 1542, B = 1542, C = 1542, D = 0), c("sample,fastq_1", paste0(c("A", "B", "C", "D"), ",a.fq.gz")))
+sh22 <- grep("How much of each sample", r22$md, value = TRUE, fixed = TRUE)
+ok(length(sh22) == 1 && grepl("over the 3 samples with a 16S count", sh22, fixed = TRUE) &&
+   grepl("with a CARD name or family label: median 25% (range 0% to 50%)", sh22, fixed = TRUE) && grepl("F 25%", sh22, fixed = TRUE) && !grepl("P 0|P [0-9]", sh22),
+   "case 22: share of the total from the labelled gene: 25%, 50%, 0% -> median 25%, range 0-50%, D (no 16S) left out; per gene F 25%, P not listed")
+ok(near(r22$long$copies_per_16s[r22$long$sample == "A" & r22$long$aro_term == "F"], 0.02) && near(r22$long$copies_per_16s[r22$long$sample == "A" & r22$long$aro_term == "P"], 0.06),
+   "case 22: the copies per 16S copy themselves are 0.02 and 0.06, unchanged by the share line")
+ok(any(grepl("a CARD reference; this does not show that the gene is acquired or that resistance is present", r22$md, fixed = TRUE)) &&
+   !any(grepl("presence alone confers resistance", r22$md)), "case 22: the summary says a detected gene is similar to a CARD reference, not that it confers resistance")
 
 if (length(fails)) {
   cat(sprintf("test_resistome_tables.R: %d passed, %d FAILED\n", n_pass, length(fails)), paste0("  - ", fails, collapse = "\n"), "\n", sep = "")
