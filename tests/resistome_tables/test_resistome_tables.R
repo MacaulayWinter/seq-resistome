@@ -504,6 +504,11 @@ r20s <- run_case(flow20[1:10, ], rgi20[1:10], setNames(rep(1542, 10), S20[1:10])
                  count_mode = "protein", read_filter = 0.7, core = core20[1:10])
 ok(!any(grepl("Detected in nearly every sample", r20s$md)) && any(grepl("Called mostly by the second rule", r20s$md)),
    "case 20: with 10 samples no 'nearly every sample' line (needs 20), the second-rule line still appears")
+sh10 <- grep("How much of each sample", r20s$md, value = TRUE, fixed = TRUE)
+ok(length(sh10) == 1 && grepl("This group is not a complete list of species' own genes.", sh10, fixed = TRUE) && !grepl("Neither group|more complete", sh10),
+   "case 20: with one group printing (10 samples) the share line says that group is not a complete list")
+ok(grepl("Neither group is a complete list of species' own genes, and the first also includes common acquired genes.", grep("How much of each sample", r20$md, value = TRUE, fixed = TRUE), fixed = TRUE),
+   "case 20: with both groups (20 samples) the share line says neither group is a complete list and the first includes common acquired genes")
 ok(sum(r20s$long$detected) == sum(L20$detected[L20$sample %in% S20[1:10]]),
    "case 20: detected counts of the 10-sample run equal those of the same samples in the 20-sample run")
 ok(!any(grepl("detected in nearly every sample: ", grep("How much of each sample", r20s$md, value = TRUE), fixed = TRUE)) &&

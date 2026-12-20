@@ -104,8 +104,8 @@ pandas).
 1. **fastp** trims adapters and low-quality bases (its defaults).
 2. **hostile** removes host reads (human by default).
 3. **DIAMOND blastx** translates each read and searches it against the
-   proteins of CARD's *protein homolog models*: genes CARD lists as
-   conferring resistance (a detected gene is similar to a CARD reference;
+   proteins of CARD's *protein homolog models*: CARD's reference proteins
+   for resistance genes (a detected gene is similar to a CARD reference;
    this does not show that it is acquired or that resistance is present) (`--count_mode protein`, the default). Comparing
    proteins, not DNA, means a gene from a species other than the one CARD's
    reference came from is still recognised: most of the DNA difference
@@ -220,15 +220,16 @@ mode has not been validated:** its settings come from development on rounds
   whether on plasmids, chromosomes or phages, is for later versions (roadmap
   in [CLAUDE.md](CLAUDE.md), D1 section 2).
 - **Genes of a species' own genome, and genes found everywhere, can be
-  called.** A detected gene means reads match CARD's reference at 90%
-  identity or more; the pipeline does not ask whether the gene is acquired.
+  called.** A detected gene means reads match CARD's reference closely: in
+  protein mode 90% amino-acid identity or more, by either rule; in DNA mode a
+  read counts at 85% DNA identity or more. The pipeline does not ask whether the gene is acquired.
   CARD's homolog models include some species' own genes. In the first real
   study (PRJEB44119, 60 human stool metagenomes) the *Bifidobacterium
   adolescentis* rpoB model was called in 57 of 60 samples, in 42 of them by
   the second rule (the gene's average identity over all kept reads was below
   90%), and MrmA (CARD's RlmN-like 23S rRNA methyltransferase of
-  *Clostridioides difficile*, in a family of which cfr is the acquired
-  member) in 60 of 60 at a median 95% identity. Neither says the sample
+  *Clostridioides difficile*, in CARD's Cfr-like 23S rRNA
+  methyltransferase family) in 60 of 60 at a median 95% identity. Neither says the sample
   carries acquired resistance. The pipeline only labels and counts: the
   `own_gene_label` column of `arg_long.tsv` shows the CARD family or name
   text when it suggests a species' own gene (rpoB, ileS, murA models); the

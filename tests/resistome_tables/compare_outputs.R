@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 #*******************************************************************************
 # compare_outputs.R: are two runs of bin/resistome_tables.R the same, apart from
-# what the housekeeping notes add (D-HK, report only)?
+# what the housekeeping notes add (report only)?
 #
 # Usage: compare_outputs.R <old output dir> <new output dir>
 # Every .tsv of the old folder must exist in the new one and be byte-identical,
@@ -27,7 +27,7 @@ for (f in list.files(old, pattern = "\\.tsv$")) {
   if (!identical(lo, ln)) bad <- c(bad, paste("differs:", f))
 }
 mo <- readLines(file.path(old, "resistome_summary.md"), warn = FALSE); mn <- readLines(file.path(new, "resistome_summary.md"), warn = FALSE)
-# One old sentence is reworded on purpose (D-HK): it may be absent, but its replacement must be there.
+# One old sentence is reworded on purpose: it may be absent, but its replacement must be there.
 REWORDED <- "- Only CARD's protein homolog models are searched: genes whose presence alone confers resistance."
 if (any(startsWith(mo, REWORDED)) && !any(grepl("a detected gene is similar to a CARD reference; this does not show that the gene is acquired or that resistance is present", mn, fixed = TRUE)))
   bad <- c(bad, "reworded sentence missing")

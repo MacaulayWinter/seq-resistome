@@ -409,7 +409,7 @@ long$count_mode     <- rep(count_mode, nrow(long))
 long <- merge(long, den[, c("sample", "layout", "n_files", "reads_raw", "reads_after_qc", "host_removal",
                             "host_reads_removed", "status", "note")], by = "sample")
 long <- merge(long, meta, by = "sample", all.x = TRUE)
-# Genes of a species' own genome and genes found everywhere: report only (D-HK). Nothing here changes
+# Genes of a species' own genome and genes found everywhere: report only. Nothing here changes
 # a count, a detection or a threshold; it adds one column and a few lines of the summary.
 # own_gene_label: stated before any data. A CARD protein homolog model gets a label when CARD's OWN
 # words suggest a species' own gene: its AMR gene family starts "antibiotic-resistant " or
@@ -482,8 +482,10 @@ housekeeping_notes <- function(long, den, gene_identity = 0.9) {
       parts <- c(if (length(ubiq)) grp("detected in nearly every sample", ubiq), if (length(lab)) grp("with a CARD name or family label", lab),
                  if (length(ubiq) && length(lab)) { v <- share(union(ubiq, lab)); sprintf("both together: median %s (range %s to %s)", pc(median(v)), pc(min(v)), pc(max(v))) })
       out <- c(out, sprintf(paste("- **How much of each sample's copies per 16S copy these genes carry** (a prompt to look, not a verdict; the totals in the table above are unchanged), over the %d samples with a 16S count (samples with no detected gene are left out): %s.",
-                                  "The CARD label misses genes it does not name, so the first group is the more complete one."),
-                            length(tot), paste(parts, collapse = "; ")))
+                                  "%s"),
+                            length(tot), paste(parts, collapse = "; "),
+                            if (length(ubiq) && length(lab)) "Neither group is a complete list of species' own genes, and the first also includes common acquired genes."
+                            else "This group is not a complete list of species' own genes."))
     }
   }
   if (length(out)) c("## Genes worth a closer look (report only: nothing here changes any count)", "", out, "") else character(0)
