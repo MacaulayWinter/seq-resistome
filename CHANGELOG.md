@@ -2,6 +2,7 @@
 
 ## Unreleased (branch `protein-mode`; development, not validated)
 
+- **Report-only label and notes for species' own genes and genes found everywhere** (branch `housekeeping-flags`; counts unchanged, checked byte for byte against the previous script on every unit-test case): new column `own_gene_label` in `arg_long.tsv` (after `detection_note`; CARD's family or name text when it suggests a species' own gene; blank never means acquired); a section "Genes worth a closer look" in `resistome_summary.md` (genes detected in at least 95% of 20 or more samples, genes called mostly by the second rule, labelled genes, and how much of each sample's copies per 16S copy they carry); the summary sentence "genes whose presence alone confers resistance" now says a detected gene is similar to a CARD reference, which does not show that it is acquired or that resistance is present; a README limitation. No threshold, detection rule or rounding changed.
 - **Fix: `--min_protein_core_reads` and `--min_protein_probable_gene_identity` reached the script swapped** (V3 ran without either; see validation/V3/RESULT_2026-11-15.md). The module's input order now matches the workflow call, and `tests/e2e/check_test_profile.R` reads both settings back from the run's summary.
 - **Protein mode, the new default** (`--count_mode protein`; D26, D27):
   reads are translated and searched against CARD's protein homolog
