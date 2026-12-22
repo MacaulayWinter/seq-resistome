@@ -211,7 +211,10 @@ intrinsic genes of *Klebsiella* and *Enterobacter* that are 81-85%
 DNA-identical to CARD's *E. coli* reference but 92-95% identical as
 proteins (D25). That is why protein mode was built (D26, D27). **Protein
 mode has not been validated:** its settings come from development on rounds
-3 and 4, and a new pre-registered round (V2, on genera not yet seen) tests it.
+3 and 4. A pre-registered round on genera not yet seen, V2, failed marks 1, 2
+and 3 (CLAUDE.md D32). The rules were then changed (D33-D35); V3, run on a
+new draw, was not valid evidence because of an argument-order defect (D35),
+and V4 was pre-registered on a fresh draw (D35).
 
 ## Known limitations (v0.1)
 
