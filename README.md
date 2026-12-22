@@ -9,9 +9,11 @@ cleaned, host reads removed, and reads from ARGs counted against
 reads, RPM, RPKM, copies per 16S rRNA gene copy) with every denominator
 shown.
 
-**Status:** v0.1, **unvalidated** (no release tag). Validation V1 ran three
-pre-registered rounds and did not pass them (see Validation below); the
-counts are usable with the limitations listed. The plan and every decision are in
+**Status:** v0.1. A release tag `v0.1.0` exists. The validation status is as
+CLAUDE.md records it: V1 ran three pre-registered rounds and did not pass them
+(D18; see Validation below), V2 failed marks 1, 2 and 3 (D32), V3 was not valid
+evidence (D35), and V4 was pre-registered on a fresh draw (D35); CLAUDE.md does
+not yet record V4's result. The counts are usable with the limitations listed. The plan and every decision are in
 [CLAUDE.md](CLAUDE.md).
 
 **RNA is not supported.** A sample declared as RNA (`molecule` = `rna`) is currently analysed as if it were DNA,
@@ -74,7 +76,7 @@ metagenomes, or are not short reads given as FASTQ are listed in
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `--card_version` | `validated` | `validated`: CARD 4.0.2, the release this version was validated with. `latest`: the newest CARD release; every output then says it is not validated by the pipeline authors |
+| `--card_version` | `validated` | `validated`: CARD 4.0.2, the CARD release this version pins (it pins the CARD version only; it does not say the pipeline passed validation). `latest`: the newest CARD release; every output then says it is not validated by the pipeline authors |
 | `--card_cache` | `~/.seq-resistome/card` | Where CARD is kept between runs |
 | `--host_index` | `human-t2t-hla` | hostile's human index (T2T-CHM13 plus HLA alleles) |
 | `--host_fasta` | | Your own host genome instead (FASTA) |
@@ -194,7 +196,7 @@ CARD cache. Every round's marks were committed before its data was chosen
 ([round 1](validation/V1/PREREGISTRATION.md),
 [round 2](validation/V1/PREREGISTRATION_round2.md),
 [round 3](validation/V1/PREREGISTRATION_round3.md),
-[round 4](validation/V1/PREREGISTRATION_round4.md)). **V1 has not passed.**
+[round 4](validation/V1/PREREGISTRATION_round4.md)). **V1 has not passed.** Later rounds (V2 to V4) and their decisions are recorded in CLAUDE.md (D32-D35).
 
 | Round | Detection (100% needed) | Specificity (0 unexplained) | Accuracy (all within 1.5x / 2x) | Edge cases | CARD cache |
 |---|---|---|---|---|---|
